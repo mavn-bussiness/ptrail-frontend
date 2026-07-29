@@ -67,8 +67,8 @@ export default function DocumentsPage() {
     fetchDocs(filters);
   }
 
-  function handleStatusChange(value: string) {
-    setStatus(value);
+  function handleStatusChange(value: string | null) {
+    setStatus(value ?? "all");
     setPage(1);
   }
 

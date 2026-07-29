@@ -14,8 +14,9 @@ export default function RootPage() {
         router.replace(configured ? "/login" : "/setup");
       })
       .catch(() => {
-        // Backend unreachable — send to login and let that page surface the error.
-        router.replace("/login");
+        // Keep the first-run path usable when the status request is temporarily
+        // unavailable; the setup page will surface any API connection error.
+        router.replace("/setup");
       });
   }, [router]);
 

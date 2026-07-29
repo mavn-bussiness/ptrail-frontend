@@ -345,17 +345,14 @@ export interface AiChatResponse {
   sources?: { document_id: number; reference_no: string; title: string; excerpt?: string }[];
 }
 
-/** RAG: ask a question about a specific document.
- * The backend currently exposes summary/briefing endpoints only, so we gracefully fall back
- * to a helpful explanation when no dedicated RAG endpoint is available.
- */
+/** RAG: ask a question about a specific document. */
 export async function askDocument(documentId: number, question: string, history: AiChatMessage[]): Promise<AiChatResponse> {
   try {
     const { data } = await api.post<AiChatResponse>(`/ai/documents/${documentId}/ask`, { question, history });
     return data;
-  } catch {
+  } catch (error: any) {
     return {
-      answer: `I can help with this document, but the backend does not expose a dedicated document Q&A endpoint yet. Try asking for a summary or a review of the content instead.`,
+      answer: error?.response?.data?.message ?? "The AI service is temporarily unavailable. Please try again shortly.",
       sources: [],
     };
   }
@@ -366,9 +363,9 @@ export async function askKnowledgeBase(question: string, history: AiChatMessage[
   try {
     const { data } = await api.post<AiChatResponse>("/ai/ask", { question, history });
     return data;
-  } catch {
+  } catch (error: any) {
     return {
-      answer: `The knowledge-base chat endpoint is not available on the current API. The system is currently exposing AI briefing and document-summary features instead.`,
+      answer: error?.response?.data?.message ?? "The AI service is temporarily unavailable. Please try again shortly.",
       sources: [],
     };
   }
@@ -419,6 +416,7 @@ export async function getWorkflowChangeLogs(workflowId: number): Promise<Workflo
 export interface AiBriefing {
   generated_at: string;
   briefing: string;
+  summary?: string;
   stats?: Record<string, unknown>;
 }
 

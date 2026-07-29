@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
 import axios from "axios";
 import { Check, Building2, UserCircle, Layers, ClipboardCheck, ChevronRight } from "lucide-react";
 
@@ -21,6 +22,8 @@ import {
 import { getOnboardingStatus, setupOrganisation } from "@/lib/endpoints";
 import { setupFormSchema, type SetupFormValues } from "@/lib/validation/onboarding";
 import type { StarterTemplateKey } from "@/types";
+
+type SetupFormInput = z.input<typeof setupFormSchema>;
 
 const STEPS = [
   { label: "Organisation", icon: Building2, description: "Basic details about your organisation" },
@@ -53,7 +56,7 @@ export default function SetupPage() {
     watch,
     setValue,
     formState: { errors },
-  } = useForm<SetupFormValues>({
+  } = useForm<SetupFormInput, unknown, SetupFormValues>({
     resolver: zodResolver(setupFormSchema),
     defaultValues: {
       timezone: "Africa/Kampala",
@@ -104,9 +107,10 @@ export default function SetupPage() {
       router.push("/login?setup=complete");
     } catch (err) {
       if (axios.isAxiosError(err)) {
+        const validationErrors = err.response?.data?.errors as Record<string, string[]> | undefined;
         const message =
           err.response?.data?.message ??
-          Object.values(err.response?.data?.errors ?? {})?.[0]?.[0] ??
+          Object.values(validationErrors ?? {})[0]?.[0] ??
           "Setup failed. Check your details and try again.";
         setSubmitError(String(message));
       } else {
@@ -235,7 +239,7 @@ export default function SetupPage() {
                   <div className="grid grid-cols-2 gap-4">
                     <div className="space-y-1.5">
                       <Label htmlFor="timezone">Timezone <span className="text-destructive">*</span></Label>
-                      <Select value={values.timezone} onValueChange={(v) => setValue("timezone", v)}>
+                      <Select value={values.timezone} onValueChange={(v) => v && setValue("timezone", v)}>
                         <SelectTrigger id="timezone"><SelectValue placeholder="Select timezone" /></SelectTrigger>
                         <SelectContent>
                           {TIMEZONES.map((tz) => <SelectItem key={tz} value={tz}>{tz}</SelectItem>)}
