@@ -9,14 +9,14 @@ import {
   type ReactNode,
 } from "react";
 import { useRouter } from "next/navigation";
-import { getCurrentUser } from "@/lib/endpoints";
+import { getCurrentUser, logout as apiLogout } from "@/lib/endpoints";
 import { clearToken, getToken } from "@/lib/api";
 import type { User } from "@/types";
 
 interface AuthContextValue {
   user: User | null;
   loading: boolean;
-  logout: () => void;
+  logout: () => Promise<void>;
   refresh: () => Promise<void>;
 }
 
@@ -29,32 +29,40 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const refresh = useCallback(async () => {
     if (!getToken()) {
+      // No token in cookie — middleware will redirect; nothing to do here.
       setUser(null);
       setLoading(false);
-      router.replace("/login");
       return;
     }
     try {
       const u = await getCurrentUser();
       setUser(u);
     } catch {
+      // Token present but invalid/expired — clear it and let middleware handle redirect.
       clearToken();
-      router.replace("/login");
+      setUser(null);
     } finally {
       setLoading(false);
     }
-  }, [router]);
+  }, []);
 
   useEffect(() => {
     refresh();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  function logout() {
-    clearToken();
-    setUser(null);
-    router.push("/login");
-  }
+  const logout = useCallback(async () => {
+    try {
+      // Invalidate the token server-side.
+      await apiLogout();
+    } catch {
+      // Best-effort — even if the server call fails, clear the local token.
+    } finally {
+      clearToken();
+      setUser(null);
+      router.push("/login");
+    }
+  }, [router]);
 
   return (
     <AuthContext.Provider value={{ user, loading, logout, refresh }}>
@@ -67,4 +75,8 @@ export function useAuth() {
   const ctx = useContext(AuthContext);
   if (!ctx) throw new Error("useAuth must be used within AuthProvider");
   return ctx;
+}
+
+export function useOptionalAuth() {
+  return useContext(AuthContext);
 }

@@ -23,6 +23,13 @@ export interface Department {
   parent_id?: number | null;
 }
 
+export interface UserRoleAssignment {
+  id: number;
+  name: string;
+  slug: string;
+  is_primary: boolean;
+}
+
 export interface User {
   id: number;
   name: string;
@@ -30,9 +37,23 @@ export interface User {
   is_active: boolean;
   department?: { id: number; name: string } | null;
   role?: { id: number; name: string; slug: string } | null;
+  roles?: UserRoleAssignment[];
   org_level?: { id: number; title: string; rank: number } | null;
   has_signature?: boolean;
   created_at: string;
+}
+
+export interface NotificationPreferences {
+  user_id: number;
+  email_on_assignment: boolean;
+  email_on_approval: boolean;
+  email_on_rejection: boolean;
+  email_on_revision: boolean;
+  email_on_note: boolean;
+  email_on_deadline: boolean;
+  email_on_reversal: boolean;
+  digest_hour: number;
+  updated_at?: string;
 }
 
 export type WorkflowStepType = "approval" | "review" | "funds_verification" | string;
@@ -79,6 +100,59 @@ export interface DocumentAttachment {
   mime_type: string;
   file_size: number;
   source: string;
+  external_id?: string | null;
+  external_url?: string | null;
+}
+
+export type IntegrationProvider = "gmail" | "outlook" | "google_drive" | "onedrive";
+
+export interface UserIntegration {
+  id: number;
+  user_id: number;
+  provider: IntegrationProvider;
+  account_email?: string | null;
+  display_name?: string | null;
+  status: "connected" | "disconnected" | string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface EmailMessageItem {
+  id: string;
+  from: string;
+  subject: string;
+  snippet: string;
+  received_at: string;
+}
+
+export interface EmailMessagesResponse {
+  provider: string;
+  connected_account: string;
+  count: number;
+  items: EmailMessageItem[];
+}
+
+export interface DriveFileItem {
+  id: string;
+  name: string;
+  mime_type: string;
+  size: number;
+  web_view_link: string;
+}
+
+export interface DriveFilesResponse {
+  provider: string;
+  connected_account: string;
+  count: number;
+  items: DriveFileItem[];
+}
+
+export interface DriveAttachmentPayload {
+  drive_file_id: string;
+  drive_file_name: string;
+  drive_file_url?: string;
+  mime_type?: string;
+  file_size?: number;
 }
 
 export interface PTrailDocument {

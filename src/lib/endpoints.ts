@@ -1,4 +1,4 @@
-import { api } from "./api";
+import { api, publicApi, getToken } from "./api";
 import type {
   LoginResponse,
   OnboardingStatus,
@@ -10,7 +10,26 @@ import type {
   SetupResponse,
   User,
   Workflow,
+  NotificationPreferences,
+  UserIntegration,
+  IntegrationProvider,
+  EmailMessagesResponse,
+  DriveFilesResponse,
+  DriveAttachmentPayload,
+  DocumentAttachment,
+  EmailMessageItem,
+  DriveFileItem,
 } from "@/types";
+
+export type {
+  UserIntegration,
+  IntegrationProvider,
+  EmailMessageItem,
+  DriveFileItem,
+  EmailMessagesResponse,
+  DriveFilesResponse,
+  DriveAttachmentPayload,
+};
 
 export interface PaginatedResponse<T> {
   data: T[];
@@ -31,17 +50,17 @@ export interface DocumentFilters {
 }
 
 export async function getOnboardingStatus(): Promise<OnboardingStatus> {
-  const { data } = await api.get<OnboardingStatus>("/onboarding/status");
+  const { data } = await publicApi.get<OnboardingStatus>("/onboarding/status");
   return data;
 }
 
 export async function setupOrganisation(payload: SetupPayload): Promise<SetupResponse> {
-  const { data } = await api.post<SetupResponse>("/onboarding/setup", payload);
+  const { data } = await publicApi.post<SetupResponse>("/onboarding/setup", payload);
   return data;
 }
 
 export async function getStarterTemplates(): Promise<Record<string, string>> {
-  const { data } = await api.get<Record<string, string>>("/onboarding/starter-templates");
+  const { data } = await publicApi.get<Record<string, string>>("/onboarding/starter-templates");
   return data;
 }
 
@@ -93,18 +112,18 @@ export async function getDocument(id: number): Promise<PTrailDocument> {
   return data;
 }
 
-export async function approveDocument(id: number, comment?: string): Promise<PTrailDocument> {
-  const { data } = await api.post<PTrailDocument>(`/documents/${id}/approve`, { comment });
+export async function approveDocument(id: number, comment?: string, roleId?: number): Promise<PTrailDocument> {
+  const { data } = await api.post<PTrailDocument>(`/documents/${id}/approve`, { comment, role_id: roleId });
   return data;
 }
 
-export async function rejectDocument(id: number, comment: string): Promise<PTrailDocument> {
-  const { data } = await api.post<PTrailDocument>(`/documents/${id}/reject`, { comment });
+export async function rejectDocument(id: number, comment: string, roleId?: number): Promise<PTrailDocument> {
+  const { data } = await api.post<PTrailDocument>(`/documents/${id}/reject`, { comment, role_id: roleId });
   return data;
 }
 
-export async function requestRevision(id: number, instructions: string): Promise<PTrailDocument> {
-  const { data } = await api.post<PTrailDocument>(`/documents/${id}/request-revision`, { instructions });
+export async function requestRevision(id: number, instructions: string, roleId?: number): Promise<PTrailDocument> {
+  const { data } = await api.post<PTrailDocument>(`/documents/${id}/request-revision`, { instructions, role_id: roleId });
   return data;
 }
 
@@ -165,7 +184,8 @@ export interface DocumentNote {
   visibility: "all" | "approvers_only" | "admin_only";
   is_pinned: boolean;
   editable_until?: string | null;
-  author: { id: number; name: string };
+  /** The backend relation is loaded as `user` (not `author`) */
+  user: { id: number; name: string };
   created_at: string;
   updated_at: string;
 }
@@ -247,7 +267,7 @@ export async function submitFundsVerification(documentId: number, payload: {
   available_amount: number;
   requested_amount: number;
   verdict: FundsVerdict;
-  notes?: string;
+  comments?: string;
 }): Promise<PTrailDocument> {
   const { data } = await api.post<PTrailDocument>(`/documents/${documentId}/funds-verification`, payload);
   return data;
@@ -274,8 +294,8 @@ export async function resubmitDocument(documentId: number): Promise<PTrailDocume
 // ─── Document: PDF ────────────────────────────────────────────────────────────
 
 export function getPdfDownloadUrl(documentId: number): string {
-  const token = typeof window !== "undefined" ? localStorage.getItem("ptrail_token") : "";
-  return `${api.defaults.baseURL}/documents/${documentId}/pdf/download?token=${token}`;
+  const token = getToken() ?? "";
+  return `${api.defaults.baseURL}/documents/${documentId}/pdf/download?token=${encodeURIComponent(token)}`;
 }
 
 export async function archivePdf(documentId: number): Promise<{ message: string; filename: string }> {
@@ -306,6 +326,21 @@ export async function markNotificationRead(id: string): Promise<void> {
 
 export async function markAllNotificationsRead(): Promise<void> {
   await api.post("/notifications/read-all");
+}
+
+export async function getNotificationPreferences(): Promise<NotificationPreferences> {
+  const { data } = await api.get<NotificationPreferences>("/notifications/preferences");
+  return data;
+}
+
+export async function updateNotificationPreferences(
+  payload: Partial<NotificationPreferences>
+): Promise<{ message: string; preferences: NotificationPreferences }> {
+  const { data } = await api.patch<{ message: string; preferences: NotificationPreferences }>(
+    "/notifications/preferences",
+    payload
+  );
+  return data;
 }
 
 // ─── AI ──────────────────────────────────────────────────────────────────────
@@ -436,6 +471,15 @@ export async function getAiBriefing(): Promise<AiBriefing> {
   };
 }
 
+export async function refreshAiBriefing(): Promise<AiBriefing> {
+  const { data } = await api.post<AiBriefing>("/ai/briefing/refresh");
+  return {
+    generated_at: data.generated_at ?? new Date().toISOString(),
+    briefing: data.briefing ?? data.summary ?? "AI briefing unavailable.",
+    stats: data.stats,
+  };
+}
+
 export async function getQueueStats(): Promise<QueueStats> {
   // Derived from queue endpoint — backend may expose a dedicated stats endpoint later
   const { data } = await api.get<PaginatedResponse<PTrailDocument>>("/documents/queue", { params: { per_page: 100 } });
@@ -459,14 +503,24 @@ export async function getUsers(filters: UserFilters = {}): Promise<PaginatedResp
 }
 
 export async function createUser(payload: {
-  name: string; email: string; department_id: number; role_id: number; org_level_id: number;
+  name: string;
+  email: string;
+  department_id: number;
+  role_id: number;
+  additional_role_ids?: number[];
+  org_level_id: number;
 }): Promise<{ user: User; temporary_password: string }> {
   const { data } = await api.post("/admin/users", payload);
   return data;
 }
 
 export async function updateUser(id: number, payload: Partial<{
-  name: string; email: string; department_id: number; role_id: number; org_level_id: number;
+  name: string;
+  email: string;
+  department_id: number;
+  role_id: number;
+  additional_role_ids: number[];
+  org_level_id: number;
 }>): Promise<User> {
   const { data } = await api.patch<User>(`/admin/users/${id}`, payload);
   return data;
@@ -513,8 +567,13 @@ export async function deleteRole(id: number): Promise<void> {
 export type DepartmentWithMeta = Department & { users_count: number; parent?: { id: number; name: string } | null };
 
 export async function getDepartments(): Promise<DepartmentWithMeta[]> {
-  const { data } = await api.get<DepartmentWithMeta[]>("/admin/departments");
-  return data;
+  try {
+    const { data } = await api.get<DepartmentWithMeta[]>("/departments");
+    return data;
+  } catch {
+    const { data } = await api.get<DepartmentWithMeta[]>("/admin/departments");
+    return data;
+  }
 }
 
 export async function createDepartment(payload: { name: string; code?: string; parent_id?: number | null }): Promise<DepartmentWithMeta> {
@@ -597,6 +656,31 @@ export async function updateWorkflow(id: number, payload: {
   return data;
 }
 
+export interface WorkflowConditionPayload {
+  /** The document field name to evaluate (e.g. "total_amount") */
+  field: string;
+  /** Comparison operator: gt | gte | lt | lte | eq | contains */
+  operator: "gt" | "gte" | "lt" | "lte" | "eq" | "contains";
+  /** The threshold value to compare against */
+  value: string;
+  /** Step ID to route to when the condition is TRUE */
+  true_next_step_id: number;
+  /** Step ID to route to when the condition is FALSE */
+  false_next_step_id: number;
+}
+
+export async function addWorkflowCondition(
+  workflowId: number,
+  stepId: number,
+  payload: WorkflowConditionPayload
+): Promise<{ message: string }> {
+  const { data } = await api.post<{ message: string }>(
+    `/admin/workflows/${workflowId}/steps/${stepId}/conditions`,
+    payload
+  );
+  return data;
+}
+
 // ─── Admin: Templates ─────────────────────────────────────────────────────────
 
 export interface DocumentTemplate {
@@ -614,13 +698,23 @@ export interface DocumentTemplate {
 }
 
 export async function getTemplates(): Promise<DocumentTemplate[]> {
-  const { data } = await api.get<DocumentTemplate[]>("/admin/templates");
-  return data;
+  try {
+    const { data } = await api.get<DocumentTemplate[]>("/templates");
+    return data;
+  } catch {
+    const { data } = await api.get<DocumentTemplate[]>("/admin/templates");
+    return data;
+  }
 }
 
 export async function getTemplate(id: number): Promise<DocumentTemplate> {
-  const { data } = await api.get<DocumentTemplate>(`/admin/templates/${id}`);
-  return data;
+  try {
+    const { data } = await api.get<DocumentTemplate>(`/templates/${id}`);
+    return data;
+  } catch {
+    const { data } = await api.get<DocumentTemplate>(`/admin/templates/${id}`);
+    return data;
+  }
 }
 
 export async function createTemplate(payload: {
@@ -788,11 +882,62 @@ export interface OrgSettings {
 }
 
 export async function getOrgSettings(): Promise<OrgSettings> {
-  const { data } = await api.get<OrgSettings>("/admin/settings");
+  const client = getToken() ? api : publicApi;
+  const { data } = await client.get<OrgSettings>("/admin/settings");
   return data;
 }
 
 export async function updateOrgSettings(payload: Partial<Omit<OrgSettings, "has_logo" | "is_configured">>): Promise<OrgSettings> {
   const { data } = await api.patch<OrgSettings>("/admin/settings", payload);
+  return data;
+}
+
+// ─── Connected Integrations (Google Drive, Gmail, Outlook, OneDrive) ──────────
+
+export async function getUserIntegrations(): Promise<UserIntegration[]> {
+  const { data } = await api.get<UserIntegration[]>("/integrations");
+  return data;
+}
+
+export interface ConnectIntegrationPayload {
+  account_email?: string;
+  display_name?: string;
+  access_token?: string;
+  refresh_token?: string;
+  code?: string;
+  redirect_uri?: string;
+  metadata?: Record<string, any>;
+}
+
+export async function connectIntegration(
+  provider: IntegrationProvider,
+  payload?: ConnectIntegrationPayload
+): Promise<UserIntegration> {
+  const { data } = await api.post<UserIntegration>(`/integrations/${provider}/connect`, payload ?? {});
+  return data;
+}
+
+export async function disconnectIntegration(provider: IntegrationProvider): Promise<{ message: string }> {
+  const { data } = await api.delete<{ message: string }>(`/integrations/${provider}`);
+  return data;
+}
+
+export async function getEmailMessages(provider: string = "gmail"): Promise<EmailMessagesResponse> {
+  const endpoint = provider === "gmail" ? "/integrations/email/messages" : `/integrations/${provider}/messages`;
+  const { data } = await api.get<EmailMessagesResponse>(endpoint);
+  return data;
+}
+
+export async function getDriveFiles(provider: string = "google_drive"): Promise<DriveFilesResponse> {
+  const endpoint = provider === "google_drive" ? "/integrations/drive/files" : `/integrations/${provider}/files`;
+  const { data } = await api.get<DriveFilesResponse>(endpoint);
+  return data;
+}
+
+export async function attachFromDrive(
+  documentId: number,
+  payload: DriveAttachmentPayload
+): Promise<DocumentAttachment> {
+  const { data } = await api.post<DocumentAttachment>(`/documents/${documentId}/attachments/from-drive`, payload);
   return data;
 }

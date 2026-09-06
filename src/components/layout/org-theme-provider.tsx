@@ -44,7 +44,7 @@ interface OrgBranding {
 }
 
 const OrgBrandingContext = createContext<OrgBranding>({
-  name: "PTrail",
+  name: "Organization",
   short_name: null,
   tagline: null,
   has_logo: false,

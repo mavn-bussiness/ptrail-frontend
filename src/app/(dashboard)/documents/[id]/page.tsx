@@ -2,7 +2,8 @@
 
 import { useEffect, useState, useCallback } from "react";
 import { useParams, useRouter } from "next/navigation";
-import { ArrowLeft, FileText, Paperclip, Download, GitCompare, StickyNote, Link2, RotateCcw, DollarSign, Trash2, RefreshCw, Archive } from "lucide-react";
+import Link from "next/link";
+import { ArrowLeft, FileText, Paperclip, Download, GitCompare, StickyNote, Link2, RotateCcw, DollarSign, Trash2, RefreshCw, Archive, LayoutDashboard, HardDrive, ExternalLink } from "lucide-react";
 import {
   getDocument, approveDocument, rejectDocument, requestRevision, submitDocument, resubmitDocument,
   getNotes, addNote, updateNote, pinNote, getVersions, getDiff, addReference, removeReference,
@@ -15,9 +16,12 @@ import type { PTrailDocument } from "@/types";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { AiChat } from "@/components/ui/ai-chat";
+import { DrivePickerDialog } from "@/components/workflow/drive-picker-dialog";
+import { GoogleDriveIcon } from "@/components/illustrations";
 import { toast } from "sonner";
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -49,17 +53,47 @@ const inputCls = "w-full rounded-md border bg-transparent px-3 py-2 text-sm focu
 
 // ─── Action Dialog ────────────────────────────────────────────────────────────
 
-function ActionDialog({ title, placeholder, required, onConfirm, onClose }: {
+function ActionDialog({ title, placeholder, required, roles, onConfirm, onClose }: {
   title: string; placeholder: string; required: boolean;
-  onConfirm: (text: string) => void; onClose: () => void;
+  roles?: { id: number; name: string }[];
+  onConfirm: (text: string, roleId?: number) => void; onClose: () => void;
 }) {
   const [text, setText] = useState("");
+  const [selectedRoleId, setSelectedRoleId] = useState<string>(
+    roles && roles.length > 0 ? String(roles[0].id) : ""
+  );
+
   return (
     <Modal title={title} onClose={onClose}>
+      {roles && roles.length > 1 && (
+        <div className="space-y-1 mb-3">
+          <label className="text-xs font-semibold text-foreground">Actioning as Role:</label>
+          <select
+            className={inputCls}
+            value={selectedRoleId}
+            onChange={(e) => setSelectedRoleId(e.target.value)}
+          >
+            {roles.map((r) => (
+              <option key={r.id} value={String(r.id)}>
+                {r.name}
+              </option>
+            ))}
+          </select>
+          <p className="text-[11px] text-muted-foreground">
+            You hold multiple roles that qualify for this step. Select which role you are acting as.
+          </p>
+        </div>
+      )}
       <textarea className={`${inputCls} resize-none`} rows={4} placeholder={placeholder} value={text} onChange={(e) => setText(e.target.value)} />
       <div className="flex justify-end gap-2">
         <Button variant="outline" size="sm" onClick={onClose}>Cancel</Button>
-        <Button size="sm" disabled={required && !text.trim()} onClick={() => onConfirm(text)}>Confirm</Button>
+        <Button
+          size="sm"
+          disabled={required && !text.trim()}
+          onClick={() => onConfirm(text, selectedRoleId ? Number(selectedRoleId) : undefined)}
+        >
+          Confirm
+        </Button>
       </div>
     </Modal>
   );
@@ -68,7 +102,7 @@ function ActionDialog({ title, placeholder, required, onConfirm, onClose }: {
 // ─── Funds Verification Form ──────────────────────────────────────────────────
 
 function FundsVerificationForm({ docId, onDone }: { docId: number; onDone: (doc: PTrailDocument) => void }) {
-  const [form, setForm] = useState({ budget_line: "", available_amount: "", requested_amount: "", verdict: "funds_available" as FundsVerdict, notes: "" });
+  const [form, setForm] = useState({ budget_line: "", available_amount: "", requested_amount: "", verdict: "funds_available" as FundsVerdict, comments: "" });
   const [saving, setSaving] = useState(false);
 
   async function submit() {
@@ -82,7 +116,7 @@ function FundsVerificationForm({ docId, onDone }: { docId: number; onDone: (doc:
         available_amount: parseFloat(form.available_amount),
         requested_amount: parseFloat(form.requested_amount),
         verdict: form.verdict,
-        notes: form.notes || undefined,
+        comments: form.comments || undefined,
       });
       toast.success("Funds verification submitted.");
       onDone(updated);
@@ -112,8 +146,8 @@ function FundsVerificationForm({ docId, onDone }: { docId: number; onDone: (doc:
             <option value="partial_funds">Partial Funds</option>
           </select>
         </Field>
-        <Field label="Notes">
-          <textarea className={`${inputCls} resize-none`} rows={2} value={form.notes} onChange={(e) => setForm(f => ({ ...f, notes: e.target.value }))} />
+        <Field label="Comments">
+          <textarea className={`${inputCls} resize-none`} rows={2} value={form.comments} onChange={(e) => setForm(f => ({ ...f, comments: e.target.value }))} />
         </Field>
         <Button size="sm" onClick={submit} disabled={saving}>{saving ? "Submitting…" : "Submit Verification"}</Button>
       </CardContent>
@@ -187,7 +221,7 @@ function NotesPanel({ docId, currentUserId }: { docId: number; currentUserId?: n
                 <div className="flex items-start justify-between gap-2">
                   <p className="whitespace-pre-wrap flex-1">{note.body}</p>
                   <div className="flex gap-1 shrink-0">
-                    {note.author.id === currentUserId && note.editable_until && new Date(note.editable_until) > new Date() && (
+                    {note.user.id === currentUserId && note.editable_until && new Date(note.editable_until) > new Date() && (
                       <button onClick={() => { setEditingId(note.id); setEditBody(note.body); }} className="text-muted-foreground hover:text-foreground">✏️</button>
                     )}
                     <button onClick={() => togglePin(note.id)} className={note.is_pinned ? "text-amber-500" : "text-muted-foreground"} title="Pin">📌</button>
@@ -202,7 +236,7 @@ function NotesPanel({ docId, currentUserId }: { docId: number; currentUserId?: n
                     </div>
                   </div>
                 )}
-                <p className="text-muted-foreground">{note.author.name} · <span className="capitalize">{note.visibility}</span> · {new Date(note.created_at).toLocaleDateString()}</p>
+                <p className="text-muted-foreground">{note.user.name} · <span className="capitalize">{note.visibility}</span> · {new Date(note.created_at).toLocaleDateString()}</p>
               </li>
             ))}
           </ul>
@@ -383,6 +417,7 @@ export default function DocumentDetailPage() {
   const [acting, setActing] = useState(false);
   const [dialog, setDialog] = useState<DialogType>(null);
   const [summaryLoading, setSummaryLoading] = useState(false);
+  const [drivePickerOpen, setDrivePickerOpen] = useState(false);
 
   useEffect(() => {
     getDocument(Number(id))
@@ -391,15 +426,15 @@ export default function DocumentDetailPage() {
       .finally(() => setLoading(false));
   }, [id]);
 
-  async function handleAction(type: DialogType, text: string) {
+  async function handleAction(type: DialogType, text: string, roleId?: number) {
     if (!doc) return;
     setActing(true); setDialog(null);
     try {
       let updated: PTrailDocument;
-      if (type === "approve") updated = await approveDocument(doc.id, text || undefined);
-      else if (type === "reject") updated = await rejectDocument(doc.id, text);
+      if (type === "approve") updated = await approveDocument(doc.id, text || undefined, roleId);
+      else if (type === "reject") updated = await rejectDocument(doc.id, text, roleId);
       else if (type === "reverse") updated = await reverseDocument(doc.id, { reason: text, reversal_type: "send_back" });
-      else updated = await requestRevision(doc.id, text);
+      else updated = await requestRevision(doc.id, text, roleId);
       setDoc(updated);
       toast.success("Action recorded.");
     } catch { toast.error("Action failed. Please try again."); }
@@ -454,18 +489,34 @@ export default function DocumentDetailPage() {
     finally { setActing(false); }
   }
 
+  const userRolesList = [
+    ...(user?.role ? [{ id: user.role.id, name: user.role.name, slug: user.role.slug }] : []),
+    ...(user?.roles?.map((r) => ({ id: r.id, name: r.name, slug: r.slug })) ?? []),
+  ];
+  const distinctUserRoles = Array.from(new Map(userRolesList.map((r) => [r.id, r])).values());
+  const userRoleIds = distinctUserRoles.map((r) => r.id);
+
+  const currentStepRoleId = (doc?.current_step as any)?.role?.id ?? (doc?.current_step as any)?.assigned_role_id;
+  const isCurrentStepRole = currentStepRoleId != null && userRoleIds.includes(currentStepRoleId);
+  const isSuperAdmin = distinctUserRoles.some((r) => r.slug === "super_admin");
+  const hasFinanceRole = distinctUserRoles.some((r) => r.slug === "finance");
+
+  const qualifyingRoles = currentStepRoleId != null
+    ? distinctUserRoles.filter((r) => r.id === currentStepRoleId)
+    : distinctUserRoles;
+
   const isCreator = doc?.creator?.id === user?.id;
-  const isCurrentStepRole = doc?.current_step?.role?.id != null && doc.current_step.role.id === user?.role?.id;
-  const isSuperAdmin = user?.role?.slug === "super_admin";
-  const isFundsStep = doc?.current_step?.step_type === "funds_check";
+  const isFundsStep =
+    doc?.current_step?.step_type === "funds_verification" ||
+    doc?.current_step?.step_type === "funds_check";
 
   const canSubmit = isCreator && doc?.status === "draft";
   const canResubmit = isCreator && doc?.status === "awaiting_revision";
   const canApprove = isCurrentStepRole && doc?.status === "pending" && !isFundsStep;
   const canReject = isCurrentStepRole && doc?.status === "pending";
   const canRequestRevision = isCurrentStepRole && doc?.status === "pending";
-  const canReverse = isSuperAdmin && doc?.status === "approved";
-  const canVerifyFunds = isCurrentStepRole && isFundsStep && doc?.status === "pending";
+  const canReverse = isSuperAdmin && (doc?.status === "approved" || doc?.status === "rejected");
+  const canVerifyFunds = (isCurrentStepRole || hasFinanceRole) && isFundsStep && doc?.status === "pending";
   const canDelete = isCreator && doc?.status === "draft";
   const canArchivePdf = doc?.status === "approved";
 
@@ -493,12 +544,31 @@ export default function DocumentDetailPage() {
       {dialog && (
         <ActionDialog
           {...dialogConfig[dialog]}
-          onConfirm={(text) => handleAction(dialog, text)}
+          roles={qualifyingRoles.length > 0 ? qualifyingRoles : distinctUserRoles}
+          onConfirm={(text, roleId) => handleAction(dialog, text, roleId)}
           onClose={() => setDialog(null)}
         />
       )}
 
+      {doc && (
+        <DrivePickerDialog
+          documentId={doc.id}
+          open={drivePickerOpen}
+          onClose={() => setDrivePickerOpen(false)}
+          onAttached={() => getDocument(Number(id)).then(setDoc)}
+        />
+      )}
+
       <div className="space-y-6">
+        {/* Breadcrumb Navigation */}
+        <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-xs text-muted-foreground">
+          <Link href="/documents" className="hover:text-foreground transition-colors font-medium">
+            Documents Registry
+          </Link>
+          <span className="text-muted-foreground/60">/</span>
+          <span className="font-mono text-foreground font-semibold">{doc.reference_no}</span>
+        </nav>
+
         {/* Header */}
         <div className="flex items-start justify-between gap-4">
           <div className="flex items-center gap-3">
@@ -515,6 +585,15 @@ export default function DocumentDetailPage() {
           </div>
 
           <div className="flex shrink-0 flex-wrap gap-2">
+            <Button
+              size="sm"
+              variant="outline"
+              className="border-indigo-500/30 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-950/30 gap-1.5 font-medium shadow-2xs"
+              onClick={() => router.push(`/documents?doc=${doc.id}`)}
+            >
+              <LayoutDashboard className="h-3.5 w-3.5" />
+              Open in Workspace
+            </Button>
             {/* PDF Download */}
             <a href={getPdfDownloadUrl(doc.id)} target="_blank" rel="noreferrer">
               <Button size="sm" variant="outline"><Download className="h-3.5 w-3.5 mr-1" />PDF</Button>
@@ -635,25 +714,100 @@ export default function DocumentDetailPage() {
             </Card>
 
             {/* Attachments */}
-            {doc.attachments && doc.attachments.length > 0 && (
-              <Card>
-                <CardHeader><CardTitle className="text-sm flex items-center gap-2"><Paperclip className="h-4 w-4" />Attachments</CardTitle></CardHeader>
-                <CardContent>
+            <Card>
+              <CardHeader className="pb-3 flex flex-row items-center justify-between">
+                <CardTitle className="text-sm flex items-center gap-2">
+                  <Paperclip className="h-4 w-4" />
+                  Attachments
+                  {doc.attachments && doc.attachments.length > 0 && (
+                    <span className="text-xs text-muted-foreground font-normal">
+                      ({doc.attachments.length})
+                    </span>
+                  )}
+                </CardTitle>
+
+                {(isCreator || doc.status === "pending") && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setDrivePickerOpen(true)}
+                    className="text-xs h-7 gap-1.5 text-foreground hover:bg-muted/80 border-border/80 shadow-xs"
+                  >
+                    <GoogleDriveIcon className="h-3.5 w-3.5 shrink-0" />
+                    Attach from Drive
+                  </Button>
+                )}
+              </CardHeader>
+              <CardContent>
+                {!doc.attachments || doc.attachments.length === 0 ? (
+                  <div className="py-4 text-center text-xs text-muted-foreground">
+                    No attachments uploaded.
+                  </div>
+                ) : (
                   <ul className="space-y-2">
-                    {doc.attachments.map((att) => (
-                      <li key={att.id} className="flex items-center gap-2 text-xs text-muted-foreground">
-                        <Paperclip className="h-3 w-3 shrink-0" />
-                        <span className="truncate">{att.file_name}</span>
-                        <span className="shrink-0">{(att.file_size / 1024).toFixed(0)} KB</span>
-                        {canDelete && (
-                          <button onClick={() => handleDeleteAttachment(att.id)} className="ml-auto text-destructive hover:underline shrink-0">Remove</button>
-                        )}
-                      </li>
-                    ))}
+                    {doc.attachments.map((att) => {
+                      const isDrive =
+                        att.source === "google_drive" ||
+                        (att as any).source === "google_drive" ||
+                        att.file_name?.includes("drive") ||
+                        Boolean((att as any).external_url);
+
+                      return (
+                        <li
+                          key={att.id}
+                          className="flex items-center gap-2 text-xs text-muted-foreground p-2 rounded-md hover:bg-muted/40 transition-colors"
+                        >
+                          {isDrive ? (
+                            <GoogleDriveIcon className="h-4 w-4 shrink-0" />
+                          ) : (
+                            <Paperclip className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+                          )}
+
+                          <span className="truncate font-medium text-foreground">
+                            {att.file_name}
+                          </span>
+
+                          {isDrive && (
+                            <Badge
+                              variant="outline"
+                              className="text-[10px] px-1.5 py-0 bg-muted/60 text-foreground border-border shrink-0 gap-1 inline-flex items-center"
+                            >
+                              <GoogleDriveIcon className="h-2.5 w-2.5 shrink-0" />
+                              Google Drive
+                            </Badge>
+                          )}
+
+                          <span className="shrink-0 text-[11px]">
+                            {(att.file_size / 1024).toFixed(0)} KB
+                          </span>
+
+                          <div className="ml-auto flex items-center gap-2 shrink-0">
+                            {(att as any).external_url && (
+                              <a
+                                href={(att as any).external_url}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="text-primary hover:underline flex items-center gap-0.5 text-[11px]"
+                              >
+                                View <ExternalLink className="h-3 w-3" />
+                              </a>
+                            )}
+                            {canDelete && (
+                              <button
+                                onClick={() => handleDeleteAttachment(att.id)}
+                                className="text-destructive hover:underline text-[11px]"
+                              >
+                                Remove
+                              </button>
+                            )}
+                          </div>
+                        </li>
+                      );
+                    })}
                   </ul>
-                </CardContent>
-              </Card>
-            )}
+                )}
+              </CardContent>
+            </Card>
 
             {/* Notes */}
             <NotesPanel docId={doc.id} currentUserId={user?.id} />

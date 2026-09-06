@@ -18,6 +18,7 @@ import {
 } from "@/components/ui/select";
 import { toast } from "sonner";
 import { getToken } from "@/lib/api";
+import { AuditShieldIllustration } from "@/components/illustrations";
 
 const ENTITY_TYPES = [
   "document", "user", "role", "department", "org_level",
@@ -179,8 +180,14 @@ export default function AuditLogPage() {
               ))
             ) : !result?.data.length ? (
               <TableRow>
-                <TableCell colSpan={6} className="py-12 text-center text-muted-foreground">
-                  No audit log entries found.
+                <TableCell colSpan={6} className="py-16 text-center text-muted-foreground">
+                  <div className="flex flex-col items-center justify-center">
+                    <AuditShieldIllustration size={130} className="mb-2" />
+                    <h4 className="text-sm font-bold text-foreground">Immutable Audit Trail Clean</h4>
+                    <p className="text-xs text-muted-foreground mt-1 max-w-sm">
+                      No matching audit log entries found for the selected entity, user, or date range.
+                    </p>
+                  </div>
                 </TableCell>
               </TableRow>
             ) : (

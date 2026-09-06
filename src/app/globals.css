@@ -1,3 +1,4 @@
+@import url("https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,300..800;1,300..800&family=JetBrains+Mono:wght@400;500;600;700&display=swap");
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
@@ -7,9 +8,9 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-sans);
-  --font-mono: var(--font-geist-mono);
-  --font-heading: var(--font-sans);
+  --font-sans: "Plus Jakarta Sans", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, "Menlo", "Monaco", "Consolas", monospace;
+  --font-heading: "Plus Jakarta Sans", var(--font-sans);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -42,90 +43,113 @@
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
   --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) * 1.4);
-  --radius-2xl: calc(var(--radius) * 1.8);
-  --radius-3xl: calc(var(--radius) * 2.2);
-  --radius-4xl: calc(var(--radius) * 2.6);
+  --radius-xl: calc(var(--radius) * 1.3);
+  --radius-2xl: calc(var(--radius) * 1.6);
+  --radius-3xl: calc(var(--radius) * 2.0);
+  --radius-4xl: calc(var(--radius) * 2.4);
 }
 
+/* ─── ClickUp 3.0 Brand Design Tokens: Obsidian Slate & Precision Violet ─── */
 :root {
-  --background: oklch(0.99 0 0);
-  --foreground: oklch(0.13 0.01 255);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.13 0.01 255);
+  --background: oklch(0.97 0.004 260);    /* Clean soft canvas #F8F9FA */
+  --foreground: oklch(0.16 0.01 260);     /* Deep charcoal #111827 */
+  --card: oklch(1 0 0);                   /* Pure surface white #FFFFFF */
+  --card-foreground: oklch(0.16 0.01 260);
   --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.13 0.01 255);
-  --primary: oklch(0.46 0.18 264);
+  --popover-foreground: oklch(0.16 0.01 260);
+  --primary: oklch(0.55 0.20 285);        /* ClickUp 3.0 signature purple #7B68EE */
   --primary-foreground: oklch(0.99 0 0);
-  --secondary: oklch(0.96 0.01 255);
-  --secondary-foreground: oklch(0.25 0.02 255);
-  --muted: oklch(0.96 0.005 255);
-  --muted-foreground: oklch(0.52 0.02 255);
-  --accent: oklch(0.94 0.02 264);
-  --accent-foreground: oklch(0.35 0.1 264);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.91 0.01 255);
-  --input: oklch(0.91 0.01 255);
-  --ring: oklch(0.46 0.18 264);
-  --chart-1: oklch(0.46 0.18 264);
-  --chart-2: oklch(0.6 0.15 200);
-  --chart-3: oklch(0.55 0.18 150);
-  --chart-4: oklch(0.65 0.18 50);
-  --chart-5: oklch(0.6 0.2 30);
-  --radius: 0.5rem;
-  --sidebar: oklch(0.975 0.005 255);
-  --sidebar-foreground: oklch(0.13 0.01 255);
-  --sidebar-primary: oklch(0.46 0.18 264);
+  --secondary: oklch(0.95 0.005 260);     /* Soft slate #F1F3F5 */
+  --secondary-foreground: oklch(0.22 0.01 260);
+  --muted: oklch(0.95 0.005 260);
+  --muted-foreground: oklch(0.50 0.02 260); /* Mid slate #64748B */
+  --accent: oklch(0.93 0.008 260);
+  --accent-foreground: oklch(0.16 0.01 260);
+  --destructive: oklch(0.55 0.22 25);     /* Clear red #DC2626 */
+  --border: oklch(0.90 0.005 260);        /* Hairline 1px border #E5E7EB */
+  --input: oklch(0.90 0.005 260);
+  --ring: oklch(0.55 0.20 285);
+  --chart-1: oklch(0.55 0.20 285);
+  --chart-2: oklch(0.60 0.16 160);
+  --chart-3: oklch(0.65 0.17 65);
+  --chart-4: oklch(0.58 0.18 30);
+  --chart-5: oklch(0.55 0.02 260);
+  --radius: 0.375rem;                     /* 6px precision enterprise radius */
+  --sidebar: oklch(0.985 0.002 260);      /* Clean rail surface */
+  --sidebar-foreground: oklch(0.16 0.01 260);
+  --sidebar-primary: oklch(0.55 0.20 285);
   --sidebar-primary-foreground: oklch(0.99 0 0);
-  --sidebar-accent: oklch(0.93 0.02 264);
-  --sidebar-accent-foreground: oklch(0.35 0.1 264);
-  --sidebar-border: oklch(0.91 0.01 255);
-  --sidebar-ring: oklch(0.46 0.18 264);
+  --sidebar-accent: oklch(0.93 0.008 260);
+  --sidebar-accent-foreground: oklch(0.16 0.01 260);
+  --sidebar-border: oklch(0.90 0.005 260);
+  --sidebar-ring: oklch(0.55 0.20 285);
 }
 
 .dark {
-  --background: oklch(0.13 0.01 255);
-  --foreground: oklch(0.97 0 0);
-  --card: oklch(0.17 0.015 255);
-  --card-foreground: oklch(0.97 0 0);
-  --popover: oklch(0.17 0.015 255);
-  --popover-foreground: oklch(0.97 0 0);
-  --primary: oklch(0.62 0.2 264);
+  --background: oklch(0.12 0.005 260);   /* ClickUp 3.0 obsidian dark #101114 */
+  --foreground: oklch(0.98 0 0);         /* Pure crisp white text #F9FAFB */
+  --card: oklch(0.15 0.007 260);         /* ClickUp surface card #17181D */
+  --card-foreground: oklch(0.98 0 0);
+  --popover: oklch(0.17 0.008 260);      /* #1B1C22 */
+  --popover-foreground: oklch(0.98 0 0);
+  --primary: oklch(0.62 0.20 285);       /* ClickUp 3.0 Electric Purple #8B5CF6 / #7B68EE */
   --primary-foreground: oklch(0.99 0 0);
-  --secondary: oklch(0.22 0.02 255);
-  --secondary-foreground: oklch(0.97 0 0);
-  --muted: oklch(0.22 0.015 255);
-  --muted-foreground: oklch(0.62 0.02 255);
-  --accent: oklch(0.25 0.04 264);
-  --accent-foreground: oklch(0.8 0.1 264);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 12%);
-  --ring: oklch(0.62 0.2 264);
-  --chart-1: oklch(0.62 0.2 264);
-  --chart-2: oklch(0.65 0.15 200);
-  --chart-3: oklch(0.6 0.18 150);
-  --chart-4: oklch(0.7 0.18 50);
-  --chart-5: oklch(0.65 0.2 30);
-  --sidebar: oklch(0.16 0.015 255);
-  --sidebar-foreground: oklch(0.97 0 0);
-  --sidebar-primary: oklch(0.62 0.2 264);
+  --secondary: oklch(0.19 0.007 260);    /* #202228 */
+  --secondary-foreground: oklch(0.98 0 0);
+  --muted: oklch(0.19 0.007 260);
+  --muted-foreground: oklch(0.66 0.015 260); /* ClickUp silver-slate #8C93A0 */
+  --accent: oklch(0.22 0.008 260);       /* #25272F */
+  --accent-foreground: oklch(0.98 0 0);
+  --destructive: oklch(0.65 0.22 25);    /* #EF4444 */
+  --border: oklch(0.22 0.006 260);       /* Hairline 1px border #22242A */
+  --input: oklch(0.22 0.006 260);
+  --ring: oklch(0.62 0.20 285);
+  --chart-1: oklch(0.62 0.20 285);
+  --chart-2: oklch(0.68 0.16 160);
+  --chart-3: oklch(0.72 0.17 65);
+  --chart-4: oklch(0.68 0.18 30);
+  --chart-5: oklch(0.68 0.02 260);
+  --sidebar: oklch(0.135 0.006 260);     /* ClickUp secondary sidebar #15161A */
+  --sidebar-foreground: oklch(0.98 0 0);
+  --sidebar-primary: oklch(0.62 0.20 285);
   --sidebar-primary-foreground: oklch(0.99 0 0);
-  --sidebar-accent: oklch(0.25 0.04 264);
-  --sidebar-accent-foreground: oklch(0.8 0.1 264);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.62 0.2 264);
+  --sidebar-accent: oklch(0.20 0.008 260);
+  --sidebar-accent-foreground: oklch(0.98 0 0);
+  --sidebar-border: oklch(0.21 0.006 260); /* Subtle separator #202227 */
+  --sidebar-ring: oklch(0.62 0.20 285);
 }
 
 @layer base {
   * {
     @apply border-border outline-ring/50;
   }
-  body {
-    @apply bg-background text-foreground antialiased;
-  }
   html {
     @apply font-sans;
+    font-size: 16.5px;
+    letter-spacing: -0.006em;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  }
+  body {
+    @apply bg-background text-foreground antialiased;
+    font-size: 1rem;
+    line-height: 1.55;
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    font-family: var(--font-heading);
+    letter-spacing: -0.02em;
+    font-weight: 600;
+  }
+  
+  /* Refined 1.5px hairline vectors for technical Lucide icons */
+  svg.lucide {
+    stroke-width: 1.5px;
+  }
+
+  /* Tabular numbers for financial metrics, dates, and ID codes */
+  .tabular-nums,
+  [data-tabular-nums] {
+    font-variant-numeric: tabular-nums;
   }
 }
 
@@ -145,7 +169,7 @@
 .prose table { @apply w-full border-collapse my-4 text-sm; }
 .prose th { @apply border border-border bg-muted px-3 py-2 text-left font-semibold; }
 .prose td { @apply border border-border px-3 py-2; }
-.prose mark { @apply bg-yellow-200 dark:bg-yellow-800/50 rounded px-0.5; }
+.prose mark { @apply bg-amber-200 dark:bg-amber-900/50 rounded px-0.5; }
 .prose strong { @apply font-semibold; }
 /* Placeholder */
 .tiptap p.is-editor-empty:first-child::before {

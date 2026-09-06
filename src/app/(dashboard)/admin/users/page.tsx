@@ -36,10 +36,11 @@ interface UserForm {
   email: string;
   department_id: string | null;
   role_id: string | null;
+  additional_role_ids: number[];
   org_level_id: string | null;
 }
 
-const emptyForm: UserForm = { name: "", email: "", department_id: null, role_id: null, org_level_id: null };
+const emptyForm: UserForm = { name: "", email: "", department_id: null, role_id: null, additional_role_ids: [], org_level_id: null };
 
 // ─── Page ─────────────────────────────────────────────────────────────────────
 
@@ -147,11 +148,13 @@ export default function UsersPage() {
 
   function openEdit(user: User) {
     setEditing(user);
+    const secondaryRoles = user.roles?.filter((r) => !r.is_primary).map((r) => r.id) ?? [];
     setForm({
       name: user.name,
       email: user.email,
       department_id: user.department?.id ? String(user.department.id) : null,
       role_id: user.role?.id ? String(user.role.id) : null,
+      additional_role_ids: secondaryRoles,
       org_level_id: user.org_level?.id ? String(user.org_level.id) : null,
     });
     setSheetOpen(true);
@@ -165,6 +168,7 @@ export default function UsersPage() {
         email: form.email,
         department_id: Number(form.department_id),
         role_id: Number(form.role_id),
+        additional_role_ids: form.additional_role_ids,
         org_level_id: Number(form.org_level_id),
       };
       if (editing) {
@@ -236,13 +240,47 @@ export default function UsersPage() {
               </Select>
             </div>
             <div className="space-y-1.5">
-              <Label>Role</Label>
+              <Label>Primary Role</Label>
+              <p className="text-[11px] text-muted-foreground">Primary professional title within the hospital.</p>
               <Select value={form.role_id} onValueChange={(v) => setForm((f) => ({ ...f, role_id: v }))}>
-                <SelectTrigger className="w-full"><SelectValue placeholder="Select…" /></SelectTrigger>
+                <SelectTrigger className="w-full"><SelectValue placeholder="Select primary role…" /></SelectTrigger>
                 <SelectContent>
                   {roles.map((r) => <SelectItem key={r.id} value={String(r.id)}>{r.name}</SelectItem>)}
                 </SelectContent>
               </Select>
+            </div>
+            <div className="space-y-1.5">
+              <Label>Additional Roles (Committees & Delegations)</Label>
+              <p className="text-[11px] text-muted-foreground">Select any committees or concurrent roles (e.g. Contracts Committee).</p>
+              <div className="flex flex-wrap gap-1.5 max-h-36 overflow-y-auto p-2 border rounded-md bg-muted/20">
+                {roles
+                  .filter((r) => String(r.id) !== form.role_id)
+                  .map((r) => {
+                    const isSelected = form.additional_role_ids.includes(r.id);
+                    return (
+                      <button
+                        type="button"
+                        key={r.id}
+                        onClick={() => {
+                          setForm((f) => ({
+                            ...f,
+                            additional_role_ids: isSelected
+                              ? f.additional_role_ids.filter((id) => id !== r.id)
+                              : [...f.additional_role_ids, r.id],
+                          }));
+                        }}
+                        className={`text-xs px-2.5 py-1 rounded-md border transition-all ${
+                          isSelected
+                            ? "bg-primary text-primary-foreground border-primary font-medium shadow-sm"
+                            : "bg-background text-muted-foreground hover:text-foreground hover:bg-muted border-border"
+                        }`}
+                      >
+                        {isSelected ? "✓ " : "+ "}
+                        {r.name}
+                      </button>
+                    );
+                  })}
+              </div>
             </div>
             <div className="space-y-1.5">
               <Label>Org Level</Label>
@@ -401,7 +439,22 @@ export default function UsersPage() {
                   <TableRow key={user.id}>
                     <TableCell className="font-medium">{user.name}</TableCell>
                     <TableCell className="text-muted-foreground">{user.email}</TableCell>
-                    <TableCell>{user.role?.name ?? "—"}</TableCell>
+                    <TableCell>
+                      <div className="flex flex-col gap-1">
+                        <span className="font-medium text-xs">{user.role?.name ?? "—"}</span>
+                        {user.roles && user.roles.filter((r) => !r.is_primary).length > 0 && (
+                          <div className="flex flex-wrap gap-1">
+                            {user.roles
+                              .filter((r) => !r.is_primary)
+                              .map((r) => (
+                                <Badge key={r.id} variant="outline" className="text-[10px] px-1.5 py-0 bg-muted/30">
+                                  {r.name}
+                                </Badge>
+                              ))}
+                          </div>
+                        )}
+                      </div>
+                    </TableCell>
                     <TableCell>{user.department?.name ?? "—"}</TableCell>
                     <TableCell>{user.org_level?.title ?? "—"}</TableCell>
                     <TableCell>

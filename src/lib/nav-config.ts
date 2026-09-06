@@ -36,7 +36,7 @@ export const NAV_SECTIONS: NavSection[] = [
     items: [
       { label: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
       { label: "Documents", href: "/documents", icon: FileText },
-      { label: "My Queue", href: "/documents/queue", icon: ListChecks },
+      { label: "My Queue", href: "/documents?status=pending", icon: ListChecks },
     ],
   },
   {

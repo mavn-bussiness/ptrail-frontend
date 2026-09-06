@@ -215,14 +215,14 @@ export default function SetupPage() {
                 <div className="space-y-5">
                   <div className="space-y-1.5">
                     <Label htmlFor="organisation_name">Organisation name <span className="text-destructive">*</span></Label>
-                    <Input id="organisation_name" placeholder="e.g. Mulago Specialised Women and Neonatal Hospital" {...register("organisation_name")} />
+                    <Input id="organisation_name" placeholder="e.g. Acme Corporation or National Authority" {...register("organisation_name")} />
                     {errors.organisation_name && <p className="text-xs text-destructive">{errors.organisation_name.message}</p>}
                   </div>
 
                   <div className="grid grid-cols-2 gap-4">
                     <div className="space-y-1.5">
                       <Label htmlFor="short_name">Short name</Label>
-                      <Input id="short_name" placeholder="e.g. MSWNH" {...register("short_name")} />
+                      <Input id="short_name" placeholder="e.g. ACME" {...register("short_name")} />
                     </div>
                     <div className="space-y-1.5">
                       <Label htmlFor="document_ref_prefix">Reference prefix</Label>
@@ -233,7 +233,7 @@ export default function SetupPage() {
 
                   <div className="space-y-1.5">
                     <Label htmlFor="tagline">Tagline <span className="text-muted-foreground text-xs">(optional)</span></Label>
-                    <Input id="tagline" placeholder="e.g. Excellence in Healthcare" {...register("tagline")} />
+                    <Input id="tagline" placeholder="e.g. Integrity & Transparency in Governance" {...register("tagline")} />
                   </div>
 
                   <div className="grid grid-cols-2 gap-4">
@@ -249,7 +249,7 @@ export default function SetupPage() {
                     </div>
                     <div className="space-y-1.5">
                       <Label htmlFor="country">Country</Label>
-                      <Input id="country" placeholder="Uganda" {...register("country")} />
+                      <Input id="country" placeholder="e.g. Uganda, Kenya, United States" {...register("country")} />
                     </div>
                   </div>
 

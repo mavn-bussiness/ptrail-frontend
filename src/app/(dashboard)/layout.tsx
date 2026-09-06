@@ -5,6 +5,11 @@ import { SidebarProvider, SidebarInset } from "@/components/ui/sidebar";
 import { AppSidebar } from "@/components/layout/app-sidebar";
 import { Topbar } from "@/components/layout/topbar";
 import { OrgThemeProvider } from "@/components/layout/org-theme-provider";
+import { WorkflowProvider } from "@/components/workflow/workflow-context";
+import { CommandPalette } from "@/components/workflow/command-palette";
+import { BottomDocumentTray } from "@/components/workflow/bottom-document-tray";
+import { DocumentDetailDrawer } from "@/components/workflow/document-detail-drawer";
+import { DailyIntelligenceBriefingModal } from "@/components/workflow/daily-intelligence-briefing-modal";
 
 function Shell({ children }: { children: React.ReactNode }) {
   const { loading, user } = useAuth();
@@ -20,11 +25,18 @@ function Shell({ children }: { children: React.ReactNode }) {
   return (
     <SidebarProvider>
       <OrgThemeProvider>
-        <AppSidebar />
-        <SidebarInset>
-          <Topbar />
-          <main className="flex-1 p-6">{children}</main>
-        </SidebarInset>
+        <WorkflowProvider>
+          <AppSidebar />
+          <SidebarInset className="flex flex-col min-h-screen bg-background">
+            <Topbar />
+            <main className="flex-1 overflow-x-hidden">{children}</main>
+          </SidebarInset>
+          {/* Global Multi-Tasking Overlays */}
+          <DocumentDetailDrawer />
+          <BottomDocumentTray />
+          <CommandPalette />
+          <DailyIntelligenceBriefingModal />
+        </WorkflowProvider>
       </OrgThemeProvider>
     </SidebarProvider>
   );

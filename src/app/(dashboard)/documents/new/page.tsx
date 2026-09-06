@@ -3,7 +3,16 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { ArrowLeft, Paperclip, X, FileText, ScanLine, Bold, Italic, Underline, List, Heading1 } from "lucide-react";
+import { ArrowLeft, Paperclip, X, ScanLine, Bold, Italic, Underline, List, Heading1 } from "lucide-react";
+import {
+  InvoiceIcon,
+  ContractIcon,
+  ComplianceIcon,
+  ScannedDocIcon,
+  PurchaseOrderIcon,
+  OfferLetterIcon,
+  GenericDocIcon,
+} from "@/components/illustrations";
 import {
   getTemplates, getTemplate, createDocument, submitDocument, addAttachment,
   type DocumentTemplate,
@@ -18,6 +27,31 @@ import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { toast } from "sonner";
 
+// ── Derive a domain icon from template name/type ──────────────────────────────
+type DocIconProps = { size?: number; className?: string };
+function templateIcon(name: string): React.FC<DocIconProps> {
+  const n = name.toLowerCase();
+  if (n.includes("invoice") || n.includes("payment") || n.includes("requisition")) return InvoiceIcon;
+  if (n.includes("contract") || n.includes("nda") || n.includes("agreement") || n.includes("legal")) return ContractIcon;
+  if (n.includes("compliance") || n.includes("audit") || n.includes("iso") || n.includes("regulatory")) return ComplianceIcon;
+  if (n.includes("scan") || n.includes("physical") || n.includes("ocr") || n.includes("paper")) return ScannedDocIcon;
+  if (n.includes("purchase") || n.includes("order") || n.includes("po")) return PurchaseOrderIcon;
+  if (n.includes("offer") || n.includes("letter") || n.includes("hr") || n.includes("employment")) return OfferLetterIcon;
+  return GenericDocIcon;
+}
+
+// ── Icon color derived from template category ─────────────────────────────────
+function templateIconColor(name: string): string {
+  const n = name.toLowerCase();
+  if (n.includes("invoice") || n.includes("payment") || n.includes("requisition")) return "text-emerald-600 dark:text-emerald-400";
+  if (n.includes("contract") || n.includes("nda") || n.includes("agreement")) return "text-indigo-600 dark:text-indigo-400";
+  if (n.includes("compliance") || n.includes("audit")) return "text-cyan-600 dark:text-cyan-400";
+  if (n.includes("scan") || n.includes("physical")) return "text-orange-600 dark:text-orange-400";
+  if (n.includes("purchase") || n.includes("order")) return "text-blue-600 dark:text-blue-400";
+  if (n.includes("offer") || n.includes("hr")) return "text-amber-600 dark:text-amber-400";
+  return "text-primary";
+}
+
 // ─── Step 1: Template Picker ──────────────────────────────────────────────────
 
 function TemplatePicker({
@@ -30,7 +64,7 @@ function TemplatePicker({
 
   useEffect(() => {
     getTemplates()
-      .then((all) => setTemplates(all.filter((t) => t.is_active)))
+      .then((all) => setTemplates(all.filter((t) => t.is_active === undefined || Boolean(t.is_active))))
       .catch(() => toast.error("Failed to load templates."))
       .finally(() => setLoading(false));
   }, []);
@@ -55,30 +89,34 @@ function TemplatePicker({
 
   return (
     <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-      {templates.map((t) => (
-        <button
-          key={t.id}
-          onClick={() => onSelect(t)}
-          className="group rounded-xl border bg-card p-4 text-left transition-colors hover:border-primary hover:bg-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-        >
-          <div className="flex items-start gap-3">
-            <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
-              <FileText className="h-4 w-4" />
+      {templates.map((t) => {
+        const Icon = templateIcon(t.name);
+        const iconColor = templateIconColor(t.name);
+        return (
+          <button
+            key={t.id}
+            onClick={() => onSelect(t)}
+            className="group rounded-xl border bg-card p-4 text-left transition-all hover:border-primary hover:bg-accent hover:shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <div className="flex items-start gap-3">
+              <div className={`mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/8 transition-colors group-hover:bg-primary/15 ${iconColor}`}>
+                <Icon size={18} />
+              </div>
+              <div className="min-w-0">
+                <p className="font-semibold leading-snug text-foreground">{t.name}</p>
+                {t.description && (
+                  <p className="mt-0.5 text-xs text-muted-foreground line-clamp-2">{t.description}</p>
+                )}
+                {t.workflow && (
+                  <Badge variant="secondary" className="mt-2 text-xs">
+                    {t.workflow.name}
+                  </Badge>
+                )}
+              </div>
             </div>
-            <div className="min-w-0">
-              <p className="font-medium leading-snug">{t.name}</p>
-              {t.description && (
-                <p className="mt-0.5 text-xs text-muted-foreground line-clamp-2">{t.description}</p>
-              )}
-              {t.workflow && (
-                <Badge variant="secondary" className="mt-2 text-xs">
-                  {t.workflow.name}
-                </Badge>
-              )}
-            </div>
-          </div>
-        </button>
-      ))}
+          </button>
+        );
+      })}
     </div>
   );
 }
